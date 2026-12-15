@@ -7,7 +7,9 @@
 <meta name="description" content="Turn it, zoom in, take it apart, watch the heart race: an open 3D model of the human body by MolForge. Free to use with credit.">
 <meta property="og:title" content="Human body in 3D — an open model by MolForge">
 <meta property="og:description" content="Turn it, zoom in, take it apart, watch the heart race. Free to use with credit.">
-<meta property="og:image" content="preview.jpg">
+<meta property="og:image" content="https://molforge.github.io/human-body/preview.jpg">
+<meta property="og:url" content="https://molforge.github.io/human-body/">
+<link rel="canonical" href="https://molforge.github.io/human-body/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230e1426'/><circle cx='16' cy='16' r='7' fill='%2310b981'/></svg>">
 <style>
@@ -277,9 +279,9 @@ function choose(name, quiet = false) {
   card.innerHTML = `<h3><span class="dot" style="background:${p.color}"></span>${p.label}</h3><p>${p.text}</p>
     <dl><dt>Size</dt><dd>${cm[0]} × ${cm[1]} × ${cm[2]} cm</dd><dt>Centre</dt><dd>${Math.round(p.at[1] * 100)} cm above the ground</dd></dl>
     <button class="act" id="only">Show alone</button> <button class="act" id="every">Show all</button>`;
-  $("only").onclick = () => { for (const q of all()) show(q, q === p || q.name === "skin"); frame(new THREE.Box3().setFromObject(p.object), null, 1.7); };
+  $("only").onclick = () => { for (const q of all()) show(q, q === p || q.name === "skin"); frame(new THREE.Box3().setFromObject(p.object), null, 2.3); };
   $("every").onclick = () => { for (const q of all()) show(q, true); };
-  frame(new THREE.Box3().setFromObject(p.object), null, 1.7);
+  frame(new THREE.Box3().setFromObject(p.object), null, 2.3);
   mark();
 }
 let hovered = null;
