@@ -100,7 +100,10 @@ input[type=range]{width:120px;accent-color:var(--green)}
 @media (max-width:980px){
   #left{transform:translateX(-120%)} #left.open{transform:none;top:62px}
   #toggle{display:block}
-  #bar{max-width:calc(100vw - 28px);bottom:70px} #tools{left:14px;right:14px;grid-template-columns:repeat(6,1fr);bottom:10px} #tools .act{padding:7px 4px}
+  #bar{left:10px;right:10px;transform:none;max-width:none;bottom:calc(62px + env(safe-area-inset-bottom));flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+  #bar::-webkit-scrollbar{display:none} #bar .act,#bar label.slide{flex:none} #bar input[type=range]{width:96px}
+  #tools{left:10px;right:10px;display:flex;overflow-x:auto;bottom:calc(8px + env(safe-area-inset-bottom));scrollbar-width:none} #tools .act{flex:1 0 auto;padding:7px 10px}
+  #say{font-size:15px;top:76px}
   #brand .hide{display:none} #card{top:auto;bottom:190px;left:14px;right:14px;width:auto} #menu{bottom:64px}
 }
 </style>
@@ -310,10 +313,11 @@ const fly = {on: false, t: 0, from: [new THREE.Vector3(), new THREE.Vector3()], 
 function frame(box, turn = null, pad = 1) {
   const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
   const fov = THREE.MathUtils.degToRad(camera.fov), wide = innerWidth > 980;
-  const free = wide ? Math.max(0.4, 1 - 540 / innerWidth) : 0.92, tall = wide ? 0.86 : 0.62;  // the panels cover a share of the picture
+  const free = wide ? Math.max(0.4, 1 - 540 / innerWidth) : 0.92, tall = wide ? 0.86 : 0.66;  // the panels cover a share of the picture
   const d = Math.max(size.y / 2 / Math.tan(fov / 2) / tall, Math.max(size.x, size.z) / 2 / Math.tan(fov / 2) / camera.aspect / free) * 1.08 * pad + size.z / 2;
   const dir = (turn || camera.position.clone().sub(controls.target)).normalize();
   fly.from = [camera.position.clone(), controls.target.clone()];
+  if (!wide) mid.y -= 2 * d * Math.tan(fov / 2) * 34 / innerHeight;  // on a phone the buttons cover the bottom: the subject sits a little higher
   fly.to = [mid.clone().add(dir.multiplyScalar(d)), mid];
   fly.t = 0;
   fly.on = true;
@@ -518,6 +522,14 @@ async function enter(mode) {
     grid.visible = mode !== "immersive-ar";
     scene.background = mode === "immersive-ar" ? null : PAPER;
     set.flow(true);
+    let step = 0;  // no buttons in there: each press of a trigger, or tap on the screen, shows the next thing
+    session.addEventListener("select", () => {
+      step = (step + 1) % 4;
+      if (step === 1) set.apart(0.8, true);
+      if (step === 2) set.apart(0, true);
+      if (step === 3) set.alarm(true);
+      if (step === 0) set.alarm(false);
+    });
     session.addEventListener("end", () => { world.position.set(0, 0, 0); grid.visible = true; scene.background = PAPER; resize(); home(); });
   } catch (e) { toast("Could not start: " + e.message); }
 }
