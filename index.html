@@ -141,6 +141,8 @@ input[type=range]{width:120px;accent-color:var(--green)}
   <button class="act" id="labels" title="L">Labels</button>
   <button class="act" id="beat" title="Space">Heartbeat</button>
   <button class="act" id="flow" title="B">Blood</button>
+  <button class="act" id="breathe" title="N">Breathing</button>
+  <button class="act" id="digest" title="D">Digestion</button>
   <button class="act" id="build" title="G">Build</button>
   <button class="act" id="alarm" title="A">Adrenaline</button>
 </div>
@@ -359,7 +361,7 @@ function choose(name, quiet = false) {
   const cm = p.size.map((x) => Math.round(x * 100));
   card.style.display = quiet ? "none" : "block";
   card.innerHTML = `<h3><span class="dot" style="background:${p.color}"></span>${p.label}</h3><p>${p.text}</p>
-    <dl><dt>Size</dt><dd>${cm[0]} × ${cm[1]} × ${cm[2]} cm</dd><dt>Centre</dt><dd>${Math.round(p.at[1] * 100)} cm above the ground</dd></dl>
+    <dl><dt>Size</dt><dd>${cm[0]} × ${cm[1]} × ${cm[2]} cm</dd><dt>Centre</dt><dd>${Math.round((p.mid || p.at)[1] * 100)} cm above the ground</dd></dl>
     <button class="act" id="only">Show alone</button> <button class="act" id="every">Show all</button>`;
   $("only").onclick = () => { for (const q of all()) show(q, q === p || q.name === "skin"); frame(new THREE.Box3().setFromObject(p.object), null, 2.3); };
   $("every").onclick = () => { for (const q of all()) show(q, true); };
@@ -405,11 +407,13 @@ function stream(names, color, n) {
 }
 const blood = stream(["heart_body", "heart_brain", "heart_lungs", "heart_lungs2", "heart_kidneys", "lungs_heart"], "#c81e32", 260);
 const dose = stream(["adrenals_heart", "adrenals_heart2"], "#ffab1f", 90);
+const air = stream(["air_l", "air_r"], "#3aa6e0", 110);
+const food = stream(["mouth_stomach", "stomach_gut"], "#c9861f", 60);
 const signal = stream(["brain_adrenals", "brain_adrenals2"], "#2aa7e8", 60);
 const M = new THREE.Matrix4(), P = new THREE.Vector3();
 function move(s, dt, speed, size = 1) {
   s.seeds.forEach((b, i) => {
-    b.u = (b.u + b.v * speed * dt) % 1;
+    b.u = (((b.u + b.v * speed * dt) % 1) + 1) % 1;
     s.curves[b.c].getPoint(b.u, P).add(b.off);
     const k = size * Math.min(1, b.u * 12, (1 - b.u) * 12);
     M.makeScale(k, k, k).setPosition(P);
@@ -432,14 +436,18 @@ const set = {
     if (on) { set.flow(true); for (const n of ["brain", "adrenals", "kidneys", "heart"]) if (parts[n]) show(parts[n], true); }
     else { state.bpm = 70; dose.mesh.visible = signal.mesh.visible = false; }
   },
+  breathe: (on) => { state.breathe = on; press("breathe", on); air.mesh.visible = on; if (on) for (const n of ["lungs", "bronchi"]) if (parts[n]) show(parts[n], true); },
+  digest: (on) => { state.digest = on; press("digest", on); food.mesh.visible = on; if (on) for (const n of ["gullet", "stomach", "gut"]) if (parts[n]) show(parts[n], true); },
   apart: (x, glide = false) => { if (glide) slide = x; else { slide = null; state.apart = x; $("apart").value = x; } },
 };
-$("reset").onclick = () => { stopTour(); choose(null); for (const q of all()) show(q, true); set.apart(0); set.alarm(false); set.flow(false); set.beat(false); set.labels(false); home(); };
+$("reset").onclick = () => { stopTour(); choose(null); for (const q of all()) show(q, true); set.apart(0); set.alarm(false); set.flow(false); set.beat(false); set.labels(false); set.breathe(false); set.digest(false); home(); };
 $("apart").oninput = (e) => { set.apart(+e.target.value); wake(); mark(); };
 $("apart").onchange = () => { if (!state.chosen) frame(spread(state.apart)); };  // once the parts are placed, the picture is framed around them again
 $("labels").onclick = () => { set.labels(!state.labels); wake(); };
 $("beat").onclick = () => { set.beat(!state.beat); wake(); };
 $("flow").onclick = () => { set.flow(!state.flow); wake(); };
+$("breathe").onclick = () => { set.breathe(!state.breathe); wake(); };
+$("digest").onclick = () => { set.digest(!state.digest); wake(); };
 $("build").onclick = () => { building = 1; state.grow = -0.05; wake(); };
 $("alarm").onclick = () => { set.alarm(!state.alarm); wake(); };
 const zoom = (k) => { fly.on = false; camera.position.sub(controls.target).multiplyScalar(k).add(controls.target); wake(); };
@@ -631,7 +639,7 @@ if (navigator.xr) for (const [id, mode] of [["vr", "immersive-vr"], ["ar", "imme
 
 addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey) return;
-  const k = {r: "reset", l: "labels", " ": "beat", b: "flow", g: "build", a: "alarm", t: "tour", p: "photo", v: "video"}[e.key.toLowerCase()];
+  const k = {r: "reset", l: "labels", " ": "beat", b: "flow", n: "breathe", d: "digest", g: "build", a: "alarm", t: "tour", p: "photo", v: "video"}[e.key.toLowerCase()];
   if (k) { e.preventDefault(); $(k).click(); }
   if (e.key === "+" || e.key === "=") zoom(0.8);
   if (e.key === "-") zoom(1.25);
@@ -678,7 +686,7 @@ function tick(now, xrFrame) {
     canvas.style.cursor = n ? "pointer" : "grab";
     pending = null;
   }
-  const moving = state.beat || state.flow || state.alarm || building || fly.on || slide !== null || rec || xr;
+  const moving = state.beat || state.flow || state.alarm || state.breathe || state.digest || building || fly.on || slide !== null || rec || xr;
   if (!moving && awake <= 0) return;
   awake--;
   state.t += dt;
@@ -717,7 +725,10 @@ function tick(now, xrFrame) {
   let s = 1;
   if (state.beat) { phase = (phase + dt * state.bpm / 60) % 1; s = 1 + 0.07 * thump(phase) * (1 + state.bpm / 300); }
   for (const n of ["heart", "great"]) if (parts[n]) parts[n].object.scale.setScalar(s);
-  if (parts.lungs) parts.lungs.object.scale.setScalar(state.beat ? 1 + 0.025 * Math.sin(state.t * (state.bpm > 100 ? 2.6 : 1.5)) ** 2 : 1);
+  const breath = state.breathe ? Math.sin(state.t * (state.bpm > 100 ? 2.4 : 0.9)) : 0;  // in, then out: about 17 breaths a minute, faster when the heart races
+  if (parts.lungs) parts.lungs.object.scale.setScalar(state.breathe ? 1 + 0.05 * (breath * 0.5 + 0.5) : state.beat ? 1 + 0.025 * Math.sin(state.t * (state.bpm > 100 ? 2.6 : 1.5)) ** 2 : 1);
+  if (state.breathe) move(air, dt, 3.2 * Math.cos(state.t * (state.bpm > 100 ? 2.4 : 0.9)), 1.2);  // the air goes down while the lungs fill and comes back up
+  if (state.digest) move(food, dt, 0.55, 1.9);
   if (state.flow) move(blood, dt, state.bpm / 70);
   if (!xr) controls.update();
   drawTags();

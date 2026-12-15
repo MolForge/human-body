@@ -14,7 +14,7 @@ If it is useful to you, **[give it a star ★](https://github.com/MolForge/human
 
 ## What is in it
 
-- `body.glb`: 18 parts, 456,644 faces, 2.2 MB with Draco compression. Metres, y up, feet on the ground, 1.78 m tall.
+- `body.glb`: 23 parts, 468,926 faces, 2.3 MB with Draco compression. Metres, y up, feet on the ground, 1.78 m tall.
 - `body.json`: for each part its name, group, colour, one sentence, centre, size and its place in the exploded view; and the ways through the body (heart to brain, adrenal glands to heart…) as lists of points.
 - `index.html`: the viewer, one file, no build step. three.js and the Draco decoder are beside it.
 
@@ -38,6 +38,11 @@ If it is useful to you, **[give it a star ★](https://github.com/MolForge/human
 | Kidneys | organs | 11,872 |
 | Adrenal glands | organs | 3,736 |
 | Bladder | organs | 4,006 |
+| Thyroid | organs | 4,830 |
+| Oesophagus | organs | 482 |
+| Gallbladder | organs | 5,126 |
+| Ureters | organs | 388 |
+| Spinal cord | organs | 1,456 |
 
 Each vertex carries `_far`, from 0 to 1: the order in which the part builds itself (vessels and skin out of the heart, an organ from its base).
 
@@ -54,9 +59,9 @@ body.getObjectByName("heart").scale.setScalar(1.1);
 ```
 
 The viewer opens on a part and an action from its address:
-`https://molforge.github.io/human-body/#part=heart&apart=0.6&do=beat,flow` (`do`: `beat`, `flow`, `labels`, `build`, `alarm`, `tour`).
+`https://molforge.github.io/human-body/#part=heart&apart=0.6&do=beat,flow` (`do`: `beat`, `flow`, `breathe`, `digest`, `labels`, `build`, `alarm`, `tour`).
 
-Keys: `T` tour, `R` reset, `L` labels, `Space` heartbeat, `B` blood, `G` build, `A` adrenaline, `P` photo, `V` video.
+Keys: `T` tour, `R` reset, `L` labels, `Space` heartbeat, `B` blood, `N` breathing, `D` digestion, `G` build, `A` adrenaline, `P` photo, `V` video.
 
 **On a screen**: drag to turn, wheel or pinch to zoom, right button or two fingers to move.
 
