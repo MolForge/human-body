@@ -436,7 +436,7 @@ const set = {
     if (on) { set.flow(true); for (const n of ["brain", "adrenals", "kidneys", "heart"]) if (parts[n]) show(parts[n], true); }
     else { state.bpm = 70; dose.mesh.visible = signal.mesh.visible = false; }
   },
-  breathe: (on) => { state.breathe = on; press("breathe", on); air.mesh.visible = on; if (on) for (const n of ["lungs", "bronchi"]) if (parts[n]) show(parts[n], true); },
+  breathe: (on) => { state.breathe = on; press("breathe", on); air.mesh.visible = on; if (on) for (const n of ["lungs", "bronchi", "diaphragm"]) if (parts[n]) show(parts[n], true); },
   digest: (on) => { state.digest = on; press("digest", on); food.mesh.visible = on; if (on) for (const n of ["gullet", "stomach", "gut"]) if (parts[n]) show(parts[n], true); },
   apart: (x, glide = false) => { if (glide) slide = x; else { slide = null; state.apart = x; $("apart").value = x; } },
 };
@@ -727,6 +727,7 @@ function tick(now, xrFrame) {
   for (const n of ["heart", "great"]) if (parts[n]) parts[n].object.scale.setScalar(s);
   const breath = state.breathe ? Math.sin(state.t * (state.bpm > 100 ? 2.4 : 0.9)) : 0;  // in, then out: about 17 breaths a minute, faster when the heart races
   if (parts.lungs) parts.lungs.object.scale.setScalar(state.breathe ? 1 + 0.05 * (breath * 0.5 + 0.5) : state.beat ? 1 + 0.025 * Math.sin(state.t * (state.bpm > 100 ? 2.6 : 1.5)) ** 2 : 1);
+  if (parts.diaphragm) parts.diaphragm.object.scale.set(1, 1 - 0.1 * (state.breathe ? breath * 0.5 + 0.5 : 0), 1);  // it flattens as the lungs fill
   if (state.breathe) move(air, dt, 3.2 * Math.cos(state.t * (state.bpm > 100 ? 2.4 : 0.9)), 1.2);  // the air goes down while the lungs fill and comes back up
   if (state.digest) move(food, dt, 0.55, 1.9);
   if (state.flow) move(blood, dt, state.bpm / 70);

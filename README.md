@@ -14,7 +14,7 @@ If it is useful to you, **[give it a star ★](https://github.com/MolForge/human
 
 ## What is in it
 
-- `body.glb`: 23 parts, 468,926 faces, 2.3 MB with Draco compression. Metres, y up, feet on the ground, 1.78 m tall.
+- `body.glb`: 24 parts, 510,314 faces, 2.5 MB with Draco compression. Metres, y up, feet on the ground, 1.78 m tall.
 - `body.json`: for each part its name, group, colour, one sentence, centre, size and its place in the exploded view; and the ways through the body (heart to brain, adrenal glands to heart…) as lists of points.
 - `index.html`: the viewer, one file, no build step. three.js and the Draco decoder are beside it.
 
@@ -38,11 +38,12 @@ If it is useful to you, **[give it a star ★](https://github.com/MolForge/human
 | Kidneys | organs | 11,872 |
 | Adrenal glands | organs | 3,736 |
 | Bladder | organs | 4,006 |
-| Thyroid | organs | 4,830 |
+| Diaphragm | organs | 40,826 |
+| Thyroid | organs | 4,826 |
 | Oesophagus | organs | 482 |
-| Gallbladder | organs | 5,126 |
+| Gallbladder | organs | 5,132 |
 | Ureters | organs | 388 |
-| Spinal cord | organs | 1,456 |
+| Spinal cord | organs | 2,016 |
 
 Each vertex carries `_far`, from 0 to 1: the order in which the part builds itself (vessels and skin out of the heart, an organ from its base).
 
@@ -85,7 +86,7 @@ To run it on your computer, serve the folder (`python -m http.server`) and open 
 ## What it is not
 
 A diagram for explaining, not a medical reference. It was sculpted from scratch for explainer films, without scan data,
-and its proportions and organ positions are checked against textbook ranges for a standing adult. Muscles, nerves and
+and its proportions and organ positions are checked against 71 ranges for a standing adult, with their sources in [REFERENCES.md](REFERENCES.md). Muscles, nerves and
 lymph are not modelled. Corrections are welcome: open an issue.
 
 ## MolForge
