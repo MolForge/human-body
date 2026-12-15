@@ -1,3 +1,5 @@
+<img src="logo.svg" width="72" alt="MolForge" align="right">
+
 # Human body in 3D
 
 **[Open it in your browser →](https://molforge.github.io/human-body/)**
@@ -12,7 +14,7 @@ If it is useful to you, **[give it a star ★](https://github.com/MolForge/human
 
 ## What is in it
 
-- `body.glb`: 18 parts, 405,478 faces, 1.9 MB with Draco compression. Metres, y up, feet on the ground, 1.78 m tall.
+- `body.glb`: 18 parts, 456,644 faces, 2.2 MB with Draco compression. Metres, y up, feet on the ground, 1.78 m tall.
 - `body.json`: for each part its name, group, colour, one sentence, centre, size and its place in the exploded view; and the ways through the body (heart to brain, adrenal glands to heart…) as lists of points.
 - `index.html`: the viewer, one file, no build step. three.js and the Draco decoder are beside it.
 
@@ -21,7 +23,7 @@ If it is useful to you, **[give it a star ★](https://github.com/MolForge/human
 | Skin | body | 144,332 |
 | Skeleton | skeleton | 38,980 |
 | Skull | skeleton | 19,010 |
-| Brain | organs | 29,520 |
+| Brain | organs | 80,686 |
 | Lungs | organs | 41,576 |
 | Airways | organs | 5,022 |
 | Heart | organs | 13,712 |
