@@ -1,0 +1,8 @@
+This repository contains work of others, under their own licences:
+
+- three.js (vendor/), Copyright 2010-2026 three.js authors, MIT licence: vendor/three-LICENSE.txt
+- DRACOLoader.js (draco/), part of three.js, MIT licence
+- Draco decoder (draco/draco_decoder.js, draco_decoder.wasm, draco_wasm_wrapper.js), Copyright Google LLC,
+  Apache License 2.0: https://github.com/google/draco/blob/main/LICENSE
+
+The page (index.html) is under the MIT licence (LICENSE); the model is under CC BY 4.0 (LICENSE-MODEL).

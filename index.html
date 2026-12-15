@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Human body in 3D — an open model by MolForge</title>
+<meta name="description" content="Turn it, zoom in, take it apart, watch the heart race: an open 3D model of the human body by MolForge. Free to use with credit.">
+<meta property="og:title" content="Human body in 3D — an open model by MolForge">
+<meta property="og:description" content="Turn it, zoom in, take it apart, watch the heart race. Free to use with credit.">
+<meta property="og:image" content="preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230e1426'/><circle cx='16' cy='16' r='7' fill='%2310b981'/></svg>">
+<style>
+:root{--ink:#0e1426;--soft:#5b667c;--line:#d5dce6;--paper:#eef1f5;--card:#ffffffee;--green:#0b8a63;--mint:#10b981}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+a{color:inherit}
+.panel{position:fixed;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0e142614;backdrop-filter:blur(8px);z-index:3}
+#left{left:14px;top:14px;bottom:14px;width:226px;padding:12px;overflow:auto;transition:transform .25s}
+#left h1{font-size:15px;margin:0 0 2px;font-weight:650}
+#left h1 small{display:block;font-weight:400;color:var(--soft);font-size:12px}
+h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:13px 4px 5px;font-weight:600}
+.row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;cursor:pointer;user-select:none}
+.row:hover,.row.on{background:#e6ebf2}
+.row.off .name{color:#9aa3b2;text-decoration:line-through}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;border:1px solid #0001}
+.name{flex:1}
+.eye{border:0;background:none;cursor:pointer;color:var(--soft);font-size:13px;padding:2px 4px;border-radius:6px}
+.eye:hover{background:#d9e0ea}
+#brand{right:14px;top:14px;padding:8px 10px;display:flex;gap:6px;align-items:center}
+#brand .mark{font-weight:700;font-size:15px;text-decoration:none;padding:0 8px 0 4px;display:flex;align-items:center;gap:7px}
+#brand .mark i{width:12px;height:12px;border-radius:50%;background:var(--mint);display:inline-block}
+#bar{left:50%;bottom:14px;transform:translateX(-50%);padding:8px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 560px);justify-content:center}
+#bar .act{padding:7px 10px}
+#tools{right:14px;bottom:14px;padding:8px;display:grid;grid-template-columns:repeat(3,auto);gap:6px}
+.act{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:7px 12px;font:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.act:hover{border-color:#aab4c4}
+.act.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.act.go{background:var(--green);color:#fff;border-color:var(--green);font-weight:600}
+.act.star{background:var(--ink);color:#fff;border-color:var(--ink)}
+.act[hidden]{display:none}
+.act b{font-weight:600}
+label.slide{display:flex;align-items:center;gap:8px;padding:0 6px;color:var(--soft);white-space:nowrap}
+input[type=range]{width:120px;accent-color:var(--green)}
+#card{right:14px;top:74px;width:270px;padding:14px 16px;display:none}
+#card h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+#card p{margin:0 0 10px;color:#2b3550}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 10px;color:var(--soft);font-size:12.5px}
+#card dd{margin:0;color:var(--ink)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;padding:4px 9px;border-radius:8px;font-size:12.5px;display:none;transform:translate(12px,12px);z-index:6}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:2}
+.tag{position:absolute;transform:translate(-50%,-50%);background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:12px;white-space:nowrap;box-shadow:0 2px 8px #0e142612}
+.tag i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+#say{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:4;background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;font-size:18px;font-weight:600;max-width:min(560px,86vw);text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}
+#say.on{opacity:1}
+#menu{position:fixed;right:14px;bottom:118px;padding:8px;display:none;flex-direction:column;gap:6px;z-index:7;min-width:200px}
+#menu.on{display:flex}
+#menu.top{top:74px;bottom:auto}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .3s;z-index:8;pointer-events:none}
+#toast.on{opacity:1}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--paper);z-index:9;font-size:15px;color:var(--soft);text-align:center}
+#load b{display:block;color:var(--ink);font-size:22px;margin-bottom:6px}
+#credit{font-size:11.5px;color:var(--soft);margin:14px 4px 2px}
+#toggle{display:none;left:14px;top:14px;padding:8px 12px;cursor:pointer;font-weight:600}
+@media (max-width:980px){
+  #left{transform:translateX(-120%)} #left.open{transform:none;top:62px}
+  #toggle{display:block}
+  #bar{max-width:calc(100vw - 28px);bottom:70px} #tools{left:14px;right:14px;grid-template-columns:repeat(6,1fr);bottom:10px} #tools .act{padding:7px 4px}
+  #brand .hide{display:none} #card{top:auto;bottom:190px;left:14px;right:14px;width:auto} #menu{bottom:64px}
+}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="tags"></div>
+<div id="toggle" class="panel">☰ Parts</div>
+<div id="left" class="panel">
+  <h1>Human body in 3D<small>An open model by MolForge · drawn as a diagram</small></h1>
+  <div id="list"></div>
+  <p id="credit">Model by <a id="c1" target="_blank" rel="noopener">MolForge</a>, free to use with credit (CC BY 4.0). A diagram, not a medical reference.</p>
+</div>
+<div id="brand" class="panel">
+  <a class="mark" id="site" target="_blank" rel="noopener"><i></i>MolForge</a>
+  <a class="act star" id="star" target="_blank" rel="noopener" title="Star the project on GitHub">★ Star <b id="stars"></b></a>
+  <button class="act hide" id="follow" title="Follow MolForge">Follow</button>
+  <a class="act go hide" id="signup" target="_blank" rel="noopener">Try MolForge free</a>
+</div>
+<div id="card" class="panel"></div>
+<div id="bar" class="panel">
+  <button class="act go" id="tour" title="T">▶ Tour</button>
+  <button class="act" id="reset" title="R">Reset</button>
+  <label class="slide">Take apart <input id="apart" type="range" min="0" max="1" step="0.01" value="0"></label>
+  <button class="act" id="labels" title="L">Labels</button>
+  <button class="act" id="beat" title="Space">Heartbeat</button>
+  <button class="act" id="flow" title="B">Blood</button>
+  <button class="act" id="build" title="G">Build</button>
+  <button class="act" id="alarm" title="A">Adrenaline</button>
+</div>
+<div id="tools" class="panel">
+  <button class="act" id="photo" title="Save a picture (P)">📷 Photo</button>
+  <button class="act" id="video" title="Record a turn of 8 seconds (V)">🎬 Video</button>
+  <button class="act" id="share" title="Share this view">↗ Share</button>
+  <button class="act" id="vr" hidden title="Stand in front of it in a headset">VR</button>
+  <button class="act" id="ar" hidden title="Put it in your room">AR</button>
+  <button class="act" id="lucky" title="A part at random">🎲 Surprise</button>
+</div>
+<div id="menu" class="panel"></div>
+<div id="say"></div>
+<div id="toast"></div>
+<div id="tip"></div>
+<div id="load"><div><b>Human body in 3D</b>Loading the model…</div></div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+import {DRACOLoader} from "./draco/DRACOLoader.js";
+
+// ---- where this page lives, and what it links to
+const REPO = "MolForge/human-body", SITE = "https://molforge.ai", SIGNUP = "https://molforge.ai/auth?signup", PAGES = "https://molforge.github.io/human-body/";
+const HERE = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname) ? PAGES : location.origin + location.pathname;
+const WORDS = "Explore the human body in 3D: turn it, take it apart, watch the heart race. An open model by MolForge (molforge.ai)";
+const $ = (id) => document.getElementById(id);
+$("site").href = $("c1").href = SITE;
+$("star").href = "https://github.com/" + REPO;
+const SOCIAL = [["X", "https://x.com/MOLFORGE"], ["LinkedIn", "https://www.linkedin.com/company/molforge/"], ["Instagram", "https://www.instagram.com/molforge_ai/"],
+  ["YouTube", "https://www.youtube.com/@molforge"], ["Facebook", "https://www.facebook.com/molforge/"], ["GitHub", "https://github.com/MolForge"]];
+$("follow").onclick = () => {
+  const menu = $("menu"), open = menu.classList.contains("on") && menu.classList.contains("top");
+  menu.innerHTML = SOCIAL.map(([n, u]) => `<a class="act" target="_blank" rel="noopener" href="${u}">MolForge on ${n}</a>`).join("");
+  menu.classList.toggle("top", true);
+  menu.classList.toggle("on", !open);
+};
+$("signup").href = SIGNUP;
+fetch("https://api.github.com/repos/" + REPO).then((r) => r.ok ? r.json() : null).then((d) => { if (d && d.stargazers_count >= 0) $("stars").textContent = d.stargazers_count; }).catch(() => {});
+
+const canvas = $("view");
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: "high-performance", alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.xr.enabled = true;
+const scene = new THREE.Scene();
+const PAPER = new THREE.Color("#eef1f5");
+scene.background = PAPER;
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture;
+const camera = new THREE.PerspectiveCamera(32, 1, 0.02, 40);
+const controls = new OrbitControls(camera, canvas);
+Object.assign(controls, {enableDamping: true, dampingFactor: 0.09, zoomToCursor: true, minDistance: 0.12, maxDistance: 9, maxPolarAngle: Math.PI * 0.56});
+const sun = new THREE.DirectionalLight("#ffffff", 1.6);
+sun.position.set(-2, 4, 3);
+scene.add(sun);
+const world = new THREE.Group();  // the body and all that moves with it: in a headset it is set in front of the viewer
+scene.add(world);
+
+// the ground: squared paper, a fine square every 10 cm and a stronger one every metre
+const grid = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShaderMaterial({transparent: true, depthWrite: false,
+  vertexShader: "varying vec3 p; void main(){ p = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(p,1.); }",
+  fragmentShader: `varying vec3 p;
+    float line(float step, float w){ vec2 g = abs(fract(p.xz / step - .5) - .5) / fwidth(p.xz / step); return 1. - min(min(g.x, g.y) / w, 1.); }
+    void main(){ float a = max(line(.1, 1.) * .45, line(1., 1.6) * .8); float far = smoothstep(7., 2., length(p.xz));
+      gl_FragColor = vec4(mix(vec3(.93,.945,.96), vec3(.72,.76,.82), a), far); }`}));
+grid.rotation.x = -Math.PI / 2;
+scene.add(grid);
+
+// ---- materials: a solid part, and a part seen through that darkens where it turns away from the eye
+const state = {grow: 1.2, apart: 0, labels: false, beat: false, flow: false, alarm: 0, bpm: 70, chosen: null, t: 0};
+const shared = {uGrow: {value: 1.2}};
+function solid(color) {
+  const m = new THREE.MeshPhysicalMaterial({color, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.25, emissive: new THREE.Color(color), emissiveIntensity: 0});
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uGrow = shared.uGrow;
+    s.vertexShader = "attribute float _far; varying float vFar;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vFar = _far;");
+    s.fragmentShader = "uniform float uGrow; varying float vFar;\n" + s.fragmentShader.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\n if (vFar > uGrow) discard;")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1., .75, .45) * smoothstep(.05, 0., uGrow - vFar) * step(uGrow, 1.15);");
+  };
+  return m;
+}
+function ghost(color, strength = 0.55, base = 0.05) {
+  return new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.FrontSide,
+    uniforms: {uColor: {value: new THREE.Color(color)}, uGrow: shared.uGrow, uStrength: {value: strength}, uBase: {value: base}, uHot: {value: 0}},
+    vertexShader: `attribute float _far; varying float vFar; varying vec3 n; varying vec3 v;
+      void main(){ vFar = _far; vec4 mv = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uGrow, uStrength, uBase, uHot; varying float vFar; varying vec3 n; varying vec3 v;
+      void main(){ if (vFar > uGrow) discard; float f = pow(1. - abs(dot(normalize(n), normalize(v))), 2.2);
+        gl_FragColor = vec4(mix(uColor, vec3(1., .6, .2), uHot * .5), clamp(uBase + f * uStrength + uHot * .12, 0., .9)); }`});
+}
+
+// ---- loading
+const info = await (await fetch("./body.json")).json();
+const gltf = await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath("./draco/")).loadAsync("./body.glb");
+const body = gltf.scene;
+world.add(body);
+const parts = {};
+for (const [name, p] of Object.entries(info.parts)) {
+  const o = body.getObjectByName(name);
+  if (!o) continue;
+  const meshes = [];
+  o.traverse((m) => { if (m.isMesh) meshes.push(m); });
+  for (const m of meshes) {
+    if (!m.geometry.getAttribute("_far")) m.geometry.setAttribute("_far", new THREE.BufferAttribute(new Float32Array(m.geometry.getAttribute("position").count), 1));
+    const c = m.material.color ? "#" + m.material.color.getHexString(THREE.SRGBColorSpace) : p.color;
+    m.material = p.ghost ? ghost(p.color, name === "skin" ? 0.5 : 0.6, name === "lungs" ? 0.16 : 0.04) : solid(c);
+    m.renderOrder = p.ghost ? (name === "skin" ? 3 : 2) : 1;
+  }
+  parts[name] = {...p, name, object: o, meshes, home: o.position.clone(), away: new THREE.Vector3(...p.apart), shown: true};
+}
+$("load").remove();
+const all = () => Object.values(parts);
+
+// ---- the list of parts, by group
+const list = $("list");
+for (const [g, title] of [["body", "Body"], ["organs", "Organs"], ["vessels", "Vessels"], ["skeleton", "Skeleton"]]) {
+  const h = document.createElement("h2");
+  h.textContent = title;
+  list.append(h);
+  for (const p of all().filter((p) => p.group === g)) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<span class="dot" style="background:${p.color}"></span><span class="name">${p.label}</span><button class="eye" title="Show or hide">●</button>`;
+    row.onclick = (e) => { if (e.target.classList.contains("eye")) show(p, !p.shown); else { choose(p.name); $("left").classList.remove("open"); } };
+    row.onmouseenter = () => hover(p.name);
+    row.onmouseleave = () => hover(null);
+    p.row = row;
+    list.append(row);
+  }
+}
+$("toggle").onclick = () => $("left").classList.toggle("open");
+function show(p, on) {
+  p.shown = on;
+  p.object.visible = on;
+  p.row.classList.toggle("off", !on);
+  p.row.querySelector(".eye").textContent = on ? "●" : "○";
+  if (!on && state.chosen === p.name) choose(null);
+  wake();
+}
+
+// ---- camera moves: every change of view is a short flight, never a jump
+const fly = {on: false, t: 0, from: [new THREE.Vector3(), new THREE.Vector3()], to: [new THREE.Vector3(), new THREE.Vector3()]};
+function frame(box, turn = null, pad = 1) {
+  const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  const fov = THREE.MathUtils.degToRad(camera.fov), wide = innerWidth > 980;
+  const free = wide ? Math.max(0.4, 1 - 540 / innerWidth) : 0.92, tall = wide ? 0.86 : 0.62;  // the panels cover a share of the picture
+  const d = Math.max(size.y / 2 / Math.tan(fov / 2) / tall, Math.max(size.x, size.z) / 2 / Math.tan(fov / 2) / camera.aspect / free) * 1.08 * pad + size.z / 2;
+  const dir = (turn || camera.position.clone().sub(controls.target)).normalize();
+  fly.from = [camera.position.clone(), controls.target.clone()];
+  fly.to = [mid.clone().add(dir.multiplyScalar(d)), mid];
+  fly.t = 0;
+  fly.on = true;
+  wake();
+}
+const whole = () => { const b = new THREE.Box3(); for (const p of all()) if (p.shown) b.union(new THREE.Box3().setFromObject(p.object)); return b; };
+const home = () => frame(whole(), new THREE.Vector3(0.28, 0.1, 1));
+function spread(x) {  // the box of everything shown once taken apart by x
+  const b = new THREE.Box3(), one = new THREE.Box3(), names = Object.keys(parts);
+  names.forEach((name, i) => {
+    const p = parts[name];
+    if (!p.shown) return;
+    const k = THREE.MathUtils.smoothstep(x, i / names.length * 0.5, i / names.length * 0.5 + 0.5);
+    b.union(one.setFromObject(p.object).translate(p.home.clone().addScaledVector(p.away, k).sub(p.object.position)));
+  });
+  return b;
+}
+
+// ---- choosing a part: it is framed, the others step back, a card says what it is
+function choose(name, quiet = false) {
+  state.chosen = name && parts[name] ? name : null;
+  for (const p of all()) p.row.classList.toggle("on", p.name === state.chosen);
+  const card = $("card");
+  if (!state.chosen) { card.style.display = "none"; mark(); wake(); return; }
+  const p = parts[state.chosen];
+  if (!p.shown) show(p, true);
+  const cm = p.size.map((x) => Math.round(x * 100));
+  card.style.display = quiet ? "none" : "block";
+  card.innerHTML = `<h3><span class="dot" style="background:${p.color}"></span>${p.label}</h3><p>${p.text}</p>
+    <dl><dt>Size</dt><dd>${cm[0]} × ${cm[1]} × ${cm[2]} cm</dd><dt>Centre</dt><dd>${Math.round(p.at[1] * 100)} cm above the ground</dd></dl>
+    <button class="act" id="only">Show alone</button> <button class="act" id="every">Show all</button>`;
+  $("only").onclick = () => { for (const q of all()) show(q, q === p || q.name === "skin"); frame(new THREE.Box3().setFromObject(p.object), null, 1.7); };
+  $("every").onclick = () => { for (const q of all()) show(q, true); };
+  frame(new THREE.Box3().setFromObject(p.object), null, 1.7);
+  mark();
+}
+let hovered = null;
+function hover(name) { if (hovered !== name) { hovered = name; wake(); } }
+function mark() { history.replaceState(null, "", "#" + [state.chosen ? "part=" + state.chosen : "", state.apart ? "apart=" + state.apart : ""].filter(Boolean).join("&")); }
+
+// ---- pointing: boxes first, then the triangles of the few parts under the pointer
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let down = null, moved = false, pending = null;
+function pick(e) {
+  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  let best = null;
+  for (const p of all()) {
+    if (!p.shown || !ray.ray.intersectsBox(new THREE.Box3().setFromObject(p.object))) continue;
+    const hit = ray.intersectObjects(p.meshes, false)[0];
+    if (!hit) continue;
+    const d = hit.distance + (p.ghost ? 100 : 0);  // what is seen through is chosen only when nothing solid is behind it
+    if (!best || d < best.d) best = {d, name: p.name};
+  }
+  return best && best.name;
+}
+canvas.addEventListener("pointermove", (e) => { if (down) { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) moved = true; } else if (e.pointerType === "mouse") pending = e; });
+canvas.addEventListener("pointerdown", (e) => { down = {x: e.clientX, y: e.clientY}; moved = false; stopTour(); $("menu").classList.remove("on"); });
+canvas.addEventListener("pointerup", (e) => { const was = down; down = null; if (was && !moved && e.button === 0) { const n = pick(e); if (n) choose(n); } });
+canvas.addEventListener("dblclick", (e) => { if (!pick(e)) { choose(null); home(); } });
+canvas.addEventListener("pointerleave", () => { pending = null; hover(null); $("tip").style.display = "none"; });
+
+// ---- blood: small beads carried along the ways of the body
+const bead = new THREE.SphereGeometry(0.0045, 8, 6);
+function stream(names, color, n) {
+  const curves = names.filter((k) => info.ways[k]).map((k) => new THREE.CatmullRomCurve3(info.ways[k].map((p) => new THREE.Vector3(...p))));
+  const mesh = new THREE.InstancedMesh(bead, new THREE.MeshBasicMaterial({color}), n);
+  mesh.visible = false;
+  mesh.frustumCulled = false;
+  world.add(mesh);
+  const seeds = Array.from({length: n}, (_, i) => ({c: i % curves.length, u: Math.random(), v: 0.08 + Math.random() * 0.05, off: new THREE.Vector3().randomDirection().multiplyScalar(0.004)}));
+  return {mesh, curves, seeds};
+}
+const blood = stream(["heart_body", "heart_brain", "heart_lungs", "heart_lungs2", "heart_kidneys", "lungs_heart"], "#c81e32", 260);
+const dose = stream(["adrenals_heart", "adrenals_heart2"], "#ffab1f", 90);
+const signal = stream(["brain_adrenals", "brain_adrenals2"], "#2aa7e8", 60);
+const M = new THREE.Matrix4(), P = new THREE.Vector3();
+function move(s, dt, speed, size = 1) {
+  s.seeds.forEach((b, i) => {
+    b.u = (b.u + b.v * speed * dt) % 1;
+    s.curves[b.c].getPoint(b.u, P).add(b.off);
+    const k = size * Math.min(1, b.u * 12, (1 - b.u) * 12);
+    M.makeScale(k, k, k).setPosition(P);
+    s.mesh.setMatrixAt(i, M);
+  });
+  s.mesh.instanceMatrix.needsUpdate = true;
+}
+
+// ---- the actions
+const thump = (x) => Math.exp(-(((x - 0.14) / 0.085) ** 2)) + 0.55 * Math.exp(-(((x - 0.42) / 0.1) ** 2));
+let phase = 0, building = 0, slide = null;
+const press = (id, on) => $(id).classList.toggle("on", on);
+const set = {
+  labels: (on) => { state.labels = on; press("labels", on); },
+  beat: (on) => { state.beat = on; press("beat", on); },
+  flow: (on) => { state.flow = on; press("flow", on); blood.mesh.visible = on; if (on) set.beat(true); },
+  alarm: (on) => {  // the brain alerts the adrenal glands, adrenaline reaches the heart, the heart races
+    state.alarm = on ? 0.001 : 0;
+    press("alarm", on);
+    if (on) { set.flow(true); for (const n of ["brain", "adrenals", "kidneys", "heart"]) if (parts[n]) show(parts[n], true); }
+    else { state.bpm = 70; dose.mesh.visible = signal.mesh.visible = false; }
+  },
+  apart: (x, glide = false) => { if (glide) slide = x; else { slide = null; state.apart = x; $("apart").value = x; } },
+};
+$("reset").onclick = () => { stopTour(); choose(null); for (const q of all()) show(q, true); set.apart(0); set.alarm(false); set.flow(false); set.beat(false); set.labels(false); home(); };
+$("apart").oninput = (e) => { set.apart(+e.target.value); wake(); mark(); };
+$("apart").onchange = () => { if (!state.chosen) frame(spread(state.apart)); };  // once the parts are placed, the picture is framed around them again
+$("labels").onclick = () => { set.labels(!state.labels); wake(); };
+$("beat").onclick = () => { set.beat(!state.beat); wake(); };
+$("flow").onclick = () => { set.flow(!state.flow); wake(); };
+$("build").onclick = () => { building = 1; state.grow = -0.05; wake(); };
+$("alarm").onclick = () => { set.alarm(!state.alarm); wake(); };
+$("lucky").onclick = () => { const names = all().filter((p) => p.group === "organs").map((p) => p.name); choose(names[Math.floor(Math.random() * names.length)]); };
+
+// ---- the tour: the model shows itself in half a minute
+let touring = 0;
+const say = (text) => { const el = $("say"); el.textContent = text || ""; el.classList.toggle("on", !!text); };
+function stopTour() { if (touring) { touring = 0; press("tour", false); say(""); } }
+async function tour() {
+  if (touring) return stopTour();
+  const me = touring = performance.now();
+  const wait = (s) => new Promise((ok) => setTimeout(() => ok(touring === me), s * 1000));
+  press("tour", true);
+  $("reset").onclick(); touring = me; press("tour", true);
+  const steps = [
+    [0, () => { say("An open 3D model of the human body."); }], [2.6, () => { say("It builds itself from the heart outwards."); $("build").click(); }],
+    [4.6, () => { say("Every organ in its place."); set.labels(true); }], [3.4, () => { say("Take it apart…"); set.apart(0.85, true); frame(spread(0.85)); }],
+    [4.2, () => { say("…and put it back."); set.apart(0, true); frame(spread(0)); }], [2.8, () => { set.labels(false); say("The heart beats, the blood goes round."); set.flow(true); choose("heart", true); }],
+    [4.4, () => { say("A fright: the brain alerts two small glands on the kidneys."); choose(null); frame(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(0, 1.38, 0), new THREE.Vector3(0.5, 0.75, 0.3))); set.alarm(true); }],
+    [4.6, () => { say("Adrenaline reaches the heart. It races."); }], [5.0, () => { say("Free to use with credit. If you like it, give it a star ★"); set.alarm(false); frame(spread(0), new THREE.Vector3(0.28, 0.1, 1)); }], [4.5, () => { say(""); }],
+  ];
+  for (const [pause, act] of steps) { if (!(await wait(pause))) return; act(); wake(); }
+  stopTour();
+}
+$("tour").onclick = tour;
+
+// ---- photo, video, share: every picture that leaves the page carries its credit
+const sheet = document.createElement("canvas"), pen = sheet.getContext("2d");
+function draw() {  // the picture with its credit, on a canvas of its own
+  const w = canvas.width, h = canvas.height, u = Math.max(w, h) / 1400;
+  if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; }
+  pen.fillStyle = "#eef1f5";
+  pen.fillRect(0, 0, w, h);
+  pen.drawImage(canvas, 0, 0);
+  pen.font = `600 ${Math.round(26 * u)}px "Segoe UI", system-ui, sans-serif`;
+  pen.textBaseline = "middle";
+  const text = "MolForge · molforge.ai", tw = pen.measureText(text).width, x = 28 * u, y = h - 46 * u, r = 22 * u;
+  pen.fillStyle = "#0e1426";
+  pen.beginPath(); pen.roundRect(x, y - r, tw + 62 * u, 2 * r, r); pen.fill();
+  pen.fillStyle = "#10b981";
+  pen.beginPath(); pen.arc(x + 24 * u, y, 8 * u, 0, 7); pen.fill();
+  pen.fillStyle = "#fff";
+  pen.fillText(text, x + 44 * u, y + u);
+  pen.font = `${Math.round(17 * u)}px "Segoe UI", system-ui, sans-serif`;
+  pen.fillStyle = "#5b667c";
+  pen.textAlign = "right";
+  pen.fillText("Human body 3D · CC BY 4.0", w - 28 * u, y);
+  pen.textAlign = "left";
+}
+const toast = (text) => { const el = $("toast"); el.textContent = text; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); };
+function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+$("photo").onclick = () => { renderer.render(scene, camera); draw(); sheet.toBlob((b) => { save(b, "molforge-human-body.png"); toast("Picture saved"); }, "image/png"); };
+let rec = null;
+$("video").onclick = () => {
+  if (rec) return rec.stop();
+  if (!window.MediaRecorder) return toast("This browser cannot record video");
+  renderer.render(scene, camera); draw();
+  const type = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+  const chunks = [], r = new MediaRecorder(sheet.captureStream(30), {mimeType: type, videoBitsPerSecond: 8e6});
+  r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  r.onstop = () => { rec = null; press("video", false); $("video").textContent = "🎬 Video"; controls.autoRotate = false; save(new Blob(chunks, {type}), "molforge-human-body." + (type.includes("mp4") ? "mp4" : "webm")); toast("Video saved"); };
+  rec = r; rec.t = 8; press("video", true);
+  controls.autoRotate = true; controls.autoRotateSpeed = 7.5;  // one full turn in 8 seconds
+  if (!state.beat) set.flow(true);
+  r.start();
+};
+const link = () => HERE + location.hash;
+$("share").onclick = async () => {
+  const url = link();
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({title: document.title, text: WORDS, url}); } catch {} return; }
+  const q = encodeURIComponent, menu = $("menu"), open = menu.classList.contains("on") && !menu.classList.contains("top");
+  menu.classList.remove("top", "on");
+  if (open) return;
+  menu.innerHTML = `<a class="act" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${q(WORDS.replace("MolForge (molforge.ai)", "@MOLFORGE (molforge.ai)"))}&url=${q(url)}">Post on X</a>
+    <a class="act" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${q(url)}">Share on LinkedIn</a>
+    <a class="act" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${q(url)}">Share on Facebook</a>
+    <a class="act" target="_blank" rel="noopener" href="https://wa.me/?text=${q(WORDS + " " + url)}">Send on WhatsApp</a>
+    <a class="act" target="_blank" rel="noopener" href="https://www.reddit.com/submit?url=${q(url)}&title=${q(WORDS)}">Post on Reddit</a>
+    <button class="act" id="copy">Copy the link</button><button class="act" id="embed">Copy the credit line</button>`;
+  menu.classList.toggle("on");
+  $("copy").onclick = () => { navigator.clipboard.writeText(WORDS + " " + url); toast("Link copied"); menu.classList.remove("on"); };
+  $("embed").onclick = () => { navigator.clipboard.writeText(`Human body 3D model by MolForge (${SITE}), CC BY 4.0, ${PAGES}`); toast("Credit line copied"); menu.classList.remove("on"); };
+};
+
+// ---- in a headset or through a phone: the body stands in front of you, life size
+async function enter(mode) {
+  try {
+    const session = await navigator.xr.requestSession(mode, {optionalFeatures: ["local-floor", "bounded-floor"]});
+    renderer.xr.setReferenceSpaceType("local-floor");
+    await renderer.xr.setSession(session);
+    world.position.set(0, 0, -1.6);
+    grid.visible = mode !== "immersive-ar";
+    scene.background = mode === "immersive-ar" ? null : PAPER;
+    set.flow(true);
+    session.addEventListener("end", () => { world.position.set(0, 0, 0); grid.visible = true; scene.background = PAPER; resize(); home(); });
+  } catch (e) { toast("Could not start: " + e.message); }
+}
+if (navigator.xr) for (const [id, mode] of [["vr", "immersive-vr"], ["ar", "immersive-ar"]]) navigator.xr.isSessionSupported(mode).then((ok) => { if (ok) { $(id).hidden = false; $(id).onclick = () => enter(mode); } }).catch(() => {});
+
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey) return;
+  const k = {r: "reset", l: "labels", " ": "beat", b: "flow", g: "build", a: "alarm", t: "tour", p: "photo", v: "video"}[e.key.toLowerCase()];
+  if (k) { e.preventDefault(); $(k).click(); }
+  if (e.key === "Escape") { choose(null); $("menu").classList.remove("on"); stopTour(); }
+});
+
+// ---- labels that follow their parts
+const tags = $("tags"), tagOf = {};
+function drawTags() {
+  for (const name of ["brain", "lungs", "heart", "liver", "stomach", "gut", "kidneys", "adrenals", "spleen", "bladder"]) {
+    const p = parts[name];
+    if (!p) continue;
+    let el = tagOf[name];
+    if (!el) { el = tagOf[name] = document.createElement("div"); el.className = "tag"; el.innerHTML = `<i style="background:${p.color}"></i>${p.label}`; tags.append(el); }
+    const on = state.labels && p.shown && !renderer.xr.isPresenting;
+    el.style.display = on ? "" : "none";
+    if (!on) continue;
+    p.object.getWorldPosition(P).project(camera);
+    el.style.left = ((P.x + 1) / 2 * innerWidth + (name === "heart" ? 0 : p.home.x >= 0 ? 64 : -64)) + "px";
+    el.style.top = ((1 - P.y) / 2 * innerHeight) + "px";
+  }
+}
+
+// ---- drawing only when something moves
+let awake = 0, last = performance.now();
+function wake() { awake = 14; }
+function resize() {
+  if (renderer.xr.isPresenting) return;
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  wake();
+}
+addEventListener("resize", resize);
+controls.addEventListener("change", wake);
+function tick(now) {
+  const real = Math.min(0.4, (now - last) / 1000), dt = Math.min(0.05, real), xr = renderer.xr.isPresenting;  // a slow machine still flies in time
+  last = now;
+  if (pending) {
+    const n = pick(pending), tip = $("tip");
+    hover(n);
+    tip.style.display = n ? "block" : "none";
+    if (n) { tip.textContent = parts[n].label; tip.style.left = pending.clientX + "px"; tip.style.top = pending.clientY + "px"; }
+    canvas.style.cursor = n ? "pointer" : "grab";
+    pending = null;
+  }
+  const moving = state.beat || state.flow || state.alarm || building || fly.on || slide !== null || rec || xr;
+  if (!moving && awake <= 0) return;
+  awake--;
+  state.t += dt;
+  if (fly.on) {
+    fly.t = Math.min(1, fly.t + real / 0.75);
+    const k = fly.t * fly.t * (3 - 2 * fly.t);
+    camera.position.lerpVectors(fly.from[0], fly.to[0], k);
+    controls.target.lerpVectors(fly.from[1], fly.to[1], k);
+    if (fly.t >= 1) fly.on = false;
+  }
+  if (slide !== null) {
+    state.apart += Math.sign(slide - state.apart) * Math.min(Math.abs(slide - state.apart), dt * 0.5);
+    $("apart").value = state.apart;
+    if (Math.abs(slide - state.apart) < 1e-3) slide = null;
+  }
+  if (building) { state.grow += dt * 0.42; if (state.grow >= 1.2) { state.grow = 1.2; building = 0; } }
+  shared.uGrow.value = state.grow;
+  if (state.alarm) {  // 0-4 s the signal goes down, from 2 s adrenaline goes up, then the heart races
+    state.alarm += dt;
+    signal.mesh.visible = state.alarm < 4;
+    dose.mesh.visible = state.alarm > 2;
+    if (signal.mesh.visible) move(signal, dt, 2.6, 1.3);
+    if (dose.mesh.visible) move(dose, dt, 1.6, 1.5);
+    state.bpm = 70 + 80 * THREE.MathUtils.smoothstep(state.alarm, 4, 8);
+  }
+  const names = Object.keys(parts);
+  names.forEach((name, i) => {  // the exploded view: one part after the other
+    const p = parts[name];
+    p.object.position.copy(p.home).addScaledVector(p.away, THREE.MathUtils.smoothstep(state.apart, i / names.length * 0.5, i / names.length * 0.5 + 0.5));
+    const dim = state.chosen && state.chosen !== name ? 0.35 : 1, hot = hovered === name || state.chosen === name;
+    for (const m of p.meshes) {
+      if (p.ghost) { m.material.uniforms.uHot.value = hot ? 1 : 0; m.material.uniforms.uStrength.value = (name === "skin" ? 0.5 : 0.6) * dim; }
+      else { m.material.emissiveIntensity = hot ? 0.22 : 0; m.material.opacity = dim; m.material.transparent = dim < 1; m.material.depthWrite = dim >= 1; }
+    }
+  });
+  let s = 1;
+  if (state.beat) { phase = (phase + dt * state.bpm / 60) % 1; s = 1 + 0.07 * thump(phase) * (1 + state.bpm / 300); }
+  for (const n of ["heart", "great"]) if (parts[n]) parts[n].object.scale.setScalar(s);
+  if (parts.lungs) parts.lungs.object.scale.setScalar(state.beat ? 1 + 0.025 * Math.sin(state.t * (state.bpm > 100 ? 2.6 : 1.5)) ** 2 : 1);
+  if (state.flow) move(blood, dt, state.bpm / 70);
+  if (!xr) controls.update();
+  drawTags();
+  renderer.render(scene, camera);
+  if (rec) {
+    draw();
+    rec.t -= dt;
+    $("video").textContent = "■ " + Math.max(0, Math.ceil(rec.t)) + " s";
+    if (rec.t <= 0 && rec.state === "recording") rec.stop();
+  }
+}
+
+// ---- start: the whole body, or what the address asks for (#part=heart&apart=0.6&do=beat,flow,tour)
+resize();
+camera.position.set(1.4, 1.3, 4.8);
+controls.target.set(0, 0.9, 0);
+home();
+fly.t = 1; camera.position.copy(fly.to[0]); controls.target.copy(fly.to[1]); fly.on = false;
+const ask = new URLSearchParams(location.hash.slice(1));
+if (ask.get("apart")) { set.apart(+ask.get("apart")); frame(spread(state.apart)); fly.t = 0.999; }
+if (ask.get("part")) choose(ask.get("part"));
+if (ask.get("do")) for (const k of ask.get("do").split(",")) $(k)?.click();
+window.body3d = {parts, state, choose, home, renderer, info, camera, controls, fly, set};
+renderer.setAnimationLoop(tick);
+</script>
+</body>
+</html>
