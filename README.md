@@ -56,6 +56,14 @@ The viewer opens on a part and an action from its address:
 
 Keys: `T` tour, `R` reset, `L` labels, `Space` heartbeat, `B` blood, `G` build, `A` adrenaline, `P` photo, `V` video.
 
+**On a screen**: drag to turn, wheel or pinch to zoom, right button or two fingers to move.
+
+**In a headset (VR)**: hold one grip to move the body, both grips to turn and resize it; the right stick resizes, the left stick brings it nearer;
+a short press of the trigger shows the next thing, a press held one second starts or stops a recording, saved when you leave.
+
+**On a phone (AR, Android Chrome)**: drag to turn, pinch to resize, buttons to take apart, start adrenaline and record.
+The recording shows the body as you see it, on a plain background: a web page cannot record the camera picture, use the phone's own screen recorder for that.
+
 To run it on your computer, serve the folder (`python -m http.server`) and open `http://localhost:8000`.
 
 ## Licence and credit

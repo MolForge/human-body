@@ -96,6 +96,11 @@ input[type=range]{width:120px;accent-color:var(--green)}
 #bye h3{margin:0 0 6px;font-size:21px} #bye p{margin:0 0 16px;color:var(--soft)}
 #bye .act{margin:3px}
 #bye #stay{border:0;background:none;color:var(--soft);margin-top:10px;cursor:pointer;font:inherit;text-decoration:underline}
+#how{font-size:11.5px;color:var(--soft);margin:6px 4px 0}
+#xrui{position:fixed;inset:0;display:none;z-index:30;touch-action:none}
+#xrui.on{display:block}
+#xrui p{position:absolute;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;text-shadow:0 1px 4px #000;margin:0;pointer-events:none}
+#xrui nav{position:absolute;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 #toggle{display:none;left:14px;top:14px;padding:8px 12px;cursor:pointer;font-weight:600}
 @media (max-width:980px){
   #left{transform:translateX(-120%)} #left.open{transform:none;top:62px}
@@ -114,6 +119,7 @@ input[type=range]{width:120px;accent-color:var(--green)}
 <div id="toggle" class="panel">☰ Parts</div>
 <div id="left" class="panel">
   <h1>Human body in 3D<small>An open model by MolForge · drawn as a diagram</small></h1>
+  <p id="how">Drag to turn · wheel or pinch to zoom · right button or two fingers to move · arrow keys too</p>
   <div id="list"></div>
   <p id="credit">Model by <a id="c1" target="_blank" rel="noopener">MolForge</a>, free to use with credit (CC BY 4.0). A diagram, not a medical reference.</p>
   <h2>Follow MolForge</h2>
@@ -144,6 +150,8 @@ input[type=range]{width:120px;accent-color:var(--green)}
   <button class="act" id="vr" hidden title="Stand in front of it in a headset">VR</button>
   <button class="act" id="ar" hidden title="Put it in your room">AR</button>
   <button class="act" id="lucky" title="A part at random">🎲 Surprise</button>
+  <button class="act" id="zin" title="Nearer (+)">＋</button>
+  <button class="act" id="zout" title="Farther (−)">－</button>
 </div>
 <div id="menu" class="panel"></div>
 <div id="bye" role="dialog" aria-modal="true" aria-labelledby="byeh"><div>
@@ -154,6 +162,9 @@ input[type=range]{width:120px;accent-color:var(--green)}
   <br><button id="stay">No thanks, back to the body</button>
 </div></div>
 <noscript><p style="padding:20px">An open 3D model of the human body by MolForge (molforge.ai): skin, skeleton, vessels and organs, free to use with credit under CC BY 4.0. This viewer needs JavaScript and WebGL. Source and model: github.com/MolForge/human-body.</p></noscript>
+<div id="xrui"><p>Drag to turn · pinch to resize · walk around it</p><nav>
+  <button class="act" id="xapart">Take apart</button><button class="act" id="xalarm">Adrenaline</button><button class="act" id="xrec">● Record</button><button class="act" id="xexit">✕ Exit</button>
+</nav></div>
 <div id="say"></div>
 <div id="toast"></div>
 <div id="tip"></div>
@@ -430,6 +441,10 @@ $("beat").onclick = () => { set.beat(!state.beat); wake(); };
 $("flow").onclick = () => { set.flow(!state.flow); wake(); };
 $("build").onclick = () => { building = 1; state.grow = -0.05; wake(); };
 $("alarm").onclick = () => { set.alarm(!state.alarm); wake(); };
+const zoom = (k) => { fly.on = false; camera.position.sub(controls.target).multiplyScalar(k).add(controls.target); wake(); };
+$("zin").onclick = () => zoom(0.8);
+$("zout").onclick = () => zoom(1.25);
+controls.listenToKeyEvents(window);
 $("lucky").onclick = () => { const names = all().filter((p) => p.group === "organs").map((p) => p.name); choose(names[Math.floor(Math.random() * names.length)]); };
 
 // ---- the tour: the model shows itself in half a minute
@@ -456,12 +471,12 @@ $("tour").onclick = tour;
 
 // ---- photo, video, share: every picture that leaves the page carries its credit
 const sheet = document.createElement("canvas"), pen = sheet.getContext("2d");
-function draw() {  // the picture with its credit, on a canvas of its own
-  const w = canvas.width, h = canvas.height, u = Math.max(w, h) / 1400;
+function draw(src = canvas) {  // the picture with its credit, on a canvas of its own
+  const w = src.width, h = src.height, u = Math.max(w, h) / 1400;
   if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; }
   pen.fillStyle = "#eef1f5";
   pen.fillRect(0, 0, w, h);
-  pen.drawImage(canvas, 0, 0);
+  pen.drawImage(src, 0, 0);
   pen.font = `600 ${Math.round(26 * u)}px "Segoe UI", system-ui, sans-serif`;
   pen.textBaseline = "middle";
   const text = "MolForge · molforge.ai", tw = pen.measureText(text).width, x = 28 * u, y = h - 46 * u, r = 22 * u;
@@ -481,19 +496,43 @@ const toast = (text) => { const el = $("toast"); el.textContent = text; el.class
 function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 $("photo").onclick = () => { renderer.render(scene, camera); draw(); sheet.toBlob((b) => { save(b, "molforge-human-body.png"); toast("Picture saved"); }, "image/png"); };
 let rec = null;
-$("video").onclick = () => {
+const later = [];  // what a headset session recorded is saved when it ends: nothing can be downloaded in there
+function record(seconds, turn) {
   if (rec) return rec.stop();
   if (!window.MediaRecorder) return toast("This browser cannot record video");
-  renderer.render(scene, camera); draw();
+  if (renderer.xr.isPresenting) mirror(); else { renderer.render(scene, camera); draw(); }
   const type = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
   const chunks = [], r = new MediaRecorder(sheet.captureStream(30), {mimeType: type, videoBitsPerSecond: 8e6});
   r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  r.onstop = () => { rec = null; press("video", false); $("video").textContent = "🎬 Video"; controls.autoRotate = false; save(new Blob(chunks, {type}), "molforge-human-body." + (type.includes("mp4") ? "mp4" : "webm")); toast("Video saved"); };
-  rec = r; rec.t = 8; press("video", true);
-  controls.autoRotate = true; controls.autoRotateSpeed = 7.5;  // one full turn in 8 seconds
+  r.onstop = () => {
+    rec = null; press("video", false); $("video").textContent = "🎬 Video"; $("xrec").textContent = "● Record"; controls.autoRotate = false;
+    const out = () => { save(new Blob(chunks, {type}), "molforge-human-body." + (type.includes("mp4") ? "mp4" : "webm")); toast("Video saved: share it and mention MolForge"); };
+    if (renderer.xr.isPresenting) later.push(out); else out();
+  };
+  rec = r; rec.t = seconds; press("video", true);
+  if (turn) { controls.autoRotate = true; controls.autoRotateSpeed = 60 / seconds; }  // one full turn
   if (!state.beat) set.flow(true);
   r.start();
-};
+}
+$("video").onclick = () => record(8, true);
+// in a headset the page's own picture is not drawn: what the eyes see is drawn once more, smaller, for the recording
+const MW = 1280, MH = 720, glass = new THREE.WebGLRenderTarget(MW, MH), eye = new THREE.PerspectiveCamera(62, MW / MH, 0.05, 40);
+glass.isXRRenderTarget = true;  // same colours and tones as on the screen
+glass.texture.colorSpace = THREE.SRGBColorSpace;
+const raw = new Uint8Array(MW * MH * 4), shot = Object.assign(document.createElement("canvas"), {width: MW, height: MH}), shotPen = shot.getContext("2d"), frameOf = shotPen.createImageData(MW, MH);
+function mirror(from = renderer.xr.getCamera()) {
+  eye.position.setFromMatrixPosition(from.matrixWorld);
+  eye.quaternion.setFromRotationMatrix(from.matrixWorld);
+  eye.updateMatrixWorld();
+  const xr = renderer.xr.enabled, target = renderer.getRenderTarget(), back = scene.background, lines = grid.visible;
+  renderer.xr.enabled = false; scene.background = PAPER; grid.visible = true;
+  renderer.setRenderTarget(glass); renderer.render(scene, eye);
+  renderer.readRenderTargetPixels(glass, 0, 0, MW, MH, raw);
+  renderer.setRenderTarget(target); renderer.xr.enabled = xr; scene.background = back; grid.visible = lines;
+  for (let y = 0; y < MH; y++) frameOf.data.set(raw.subarray((MH - 1 - y) * MW * 4, (MH - y) * MW * 4), y * MW * 4);  // read from the bottom up
+  shotPen.putImageData(frameOf, 0, 0);
+  draw(shot);
+}
 const link = () => HERE + location.hash;
 $("share").onclick = async () => {
   const url = link();
@@ -513,25 +552,79 @@ $("share").onclick = async () => {
 };
 
 // ---- in a headset or through a phone: the body stands in front of you, life size
+// held grips move the body (one hand), turn and resize it (two hands); a stick turns it and brings it nearer
+const grips = new Map(), hand = new THREE.Vector3(), apartXR = () => set.apart(state.apart > 0.4 ? 0 : 0.8, true);
+let one = null, two = null, xrui = false;
+const size = (k) => world.scale.setScalar(THREE.MathUtils.clamp(world.scale.x * k, 0.15, 3));
+function hands(frame, dt) {
+  const session = renderer.xr.getSession(), ref = renderer.xr.getReferenceSpace();
+  if (!session || !frame) return;
+  for (const src of session.inputSources) {
+    const a = src.gamepad && src.gamepad.axes;
+    if (!a || a.length < 4) continue;
+    if (Math.abs(a[2]) > 0.2) world.rotation.y -= a[2] * dt * 1.8;
+    if (Math.abs(a[3]) > 0.2) { if (src.handedness === "left") world.position.z += a[3] * dt * 0.8; else size(1 - a[3] * dt * 0.9); }  // left stick: farther or nearer; right stick: larger or smaller
+  }
+  const at = [];
+  for (const src of grips.keys()) { const pose = src.gripSpace && frame.getPose(src.gripSpace, ref); if (pose) at.push(new THREE.Vector3().copy(pose.transform.position)); }
+  if (at.length === 1) { if (one) world.position.add(hand.copy(at[0]).sub(one)); one = at[0]; two = null; }
+  else if (at.length === 2) {
+    const d = at[1].sub(at[0]);
+    if (two) { size(d.length() / Math.max(two.length(), 1e-3)); world.rotation.y += Math.atan2(d.x, d.z) - Math.atan2(two.x, two.z); }
+    two = d; one = null;
+  } else one = two = null;
+}
 async function enter(mode) {
   try {
-    const session = await navigator.xr.requestSession(mode, {optionalFeatures: ["local-floor", "bounded-floor"]});
+    const ar = mode === "immersive-ar", ui = $("xrui");
+    const session = await navigator.xr.requestSession(mode, ar ? {optionalFeatures: ["local-floor", "bounded-floor", "dom-overlay"], domOverlay: {root: ui}} : {optionalFeatures: ["local-floor", "bounded-floor"]});
     renderer.xr.setReferenceSpaceType("local-floor");
     await renderer.xr.setSession(session);
+    xrui = !!(session.domOverlayState && session.domOverlayState.type);  // on a phone: buttons and finger gestures over the camera picture
+    ui.classList.toggle("on", xrui);
     world.position.set(0, 0, -1.6);
-    grid.visible = mode !== "immersive-ar";
-    scene.background = mode === "immersive-ar" ? null : PAPER;
+    grid.visible = !ar;
+    scene.background = ar ? null : PAPER;
     set.flow(true);
-    let step = 0;  // no buttons in there: each press of a trigger, or tap on the screen, shows the next thing
-    session.addEventListener("select", () => {
+    let step = 0, since = 0;  // with controllers: a short press shows the next thing, a press held one second starts or stops the recording
+    session.addEventListener("selectstart", () => { since = performance.now(); });
+    session.addEventListener("selectend", () => {
+      if (xrui) return;
+      if (performance.now() - since > 900) return record(60, false);
       step = (step + 1) % 4;
       if (step === 1) set.apart(0.8, true);
       if (step === 2) set.apart(0, true);
       if (step === 3) set.alarm(true);
       if (step === 0) set.alarm(false);
     });
-    session.addEventListener("end", () => { world.position.set(0, 0, 0); grid.visible = true; scene.background = PAPER; resize(); home(); });
+    session.addEventListener("squeezestart", (e) => grips.set(e.inputSource, 1));
+    session.addEventListener("squeezeend", (e) => { grips.delete(e.inputSource); one = two = null; });
+    session.addEventListener("end", () => {
+      if (rec) rec.stop();
+      grips.clear(); ui.classList.remove("on"); xrui = false;
+      world.position.set(0, 0, 0); world.rotation.set(0, 0, 0); world.scale.setScalar(1); grid.visible = true; scene.background = PAPER; resize(); home();
+      setTimeout(() => { while (later.length) later.shift()(); }, 400);
+    });
   } catch (e) { toast("Could not start: " + e.message); }
+}
+// the phone in AR: one finger turns the body and brings it nearer, two fingers resize it
+{
+  const ui = $("xrui"), touch = new Map();
+  let gap = 0;
+  ui.addEventListener("beforexrselect", (e) => e.preventDefault());
+  ui.addEventListener("pointerdown", (e) => { if (e.target === ui) touch.set(e.pointerId, [e.clientX, e.clientY]); });
+  ui.addEventListener("pointermove", (e) => {
+    const was = touch.get(e.pointerId);
+    if (!was) return;
+    if (touch.size === 1) { world.rotation.y += (e.clientX - was[0]) * 0.012; world.position.z += (e.clientY - was[1]) * 0.004; }
+    touch.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touch.size === 2) { const [a, b] = [...touch.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) size(d / gap); gap = d; }
+  });
+  for (const k of ["pointerup", "pointercancel"]) ui.addEventListener(k, (e) => { touch.delete(e.pointerId); gap = 0; });
+  $("xapart").onclick = apartXR;
+  $("xalarm").onclick = () => set.alarm(!state.alarm);
+  $("xrec").onclick = () => { record(60, false); if (rec) $("xrec").textContent = "■ Stop"; };
+  $("xexit").onclick = () => renderer.xr.getSession()?.end();
 }
 if (navigator.xr) for (const [id, mode] of [["vr", "immersive-vr"], ["ar", "immersive-ar"]]) navigator.xr.isSessionSupported(mode).then((ok) => { if (ok) { $(id).hidden = false; $(id).onclick = () => enter(mode); } }).catch(() => {});
 
@@ -539,6 +632,8 @@ addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey) return;
   const k = {r: "reset", l: "labels", " ": "beat", b: "flow", g: "build", a: "alarm", t: "tour", p: "photo", v: "video"}[e.key.toLowerCase()];
   if (k) { e.preventDefault(); $(k).click(); }
+  if (e.key === "+" || e.key === "=") zoom(0.8);
+  if (e.key === "-") zoom(1.25);
   if (e.key === "Escape") { bye(false); choose(null); $("menu").classList.remove("on"); stopTour(); }
 });
 
@@ -571,7 +666,7 @@ function resize() {
 }
 addEventListener("resize", resize);
 controls.addEventListener("change", wake);
-function tick(now) {
+function tick(now, xrFrame) {
   const real = Math.min(0.4, (now - last) / 1000), dt = Math.min(0.05, real), xr = renderer.xr.isPresenting;  // a slow machine still flies in time
   last = now;
   if (pending) {
@@ -626,8 +721,9 @@ function tick(now) {
   if (!xr) controls.update();
   drawTags();
   renderer.render(scene, camera);
+  if (xr) hands(xrFrame, dt);
   if (rec) {
-    draw();
+    if (xr || window.mirrorTest) mirror(xr ? undefined : camera); else draw();
     rec.t -= dt;
     $("video").textContent = "■ " + Math.max(0, Math.ceil(rec.t)) + " s";
     if (rec.t <= 0 && rec.state === "recording") rec.stop();
@@ -644,7 +740,7 @@ const ask = new URLSearchParams(location.hash.slice(1));
 if (ask.get("apart")) { set.apart(+ask.get("apart")); frame(spread(state.apart)); fly.t = 0.999; }
 if (ask.get("part")) choose(ask.get("part"));
 if (ask.get("do")) for (const k of ask.get("do").split(",")) $(k)?.click();
-window.body3d = {parts, state, choose, home, renderer, info, camera, controls, fly, set};
+window.body3d = {parts, state, choose, home, renderer, info, camera, controls, fly, set, mirror, draw, sheet, record, world};
 renderer.setAnimationLoop(tick);
 </script>
 </body>
