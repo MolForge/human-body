@@ -10,7 +10,24 @@
 <meta property="og:image" content="https://molforge.github.io/human-body/preview.jpg">
 <meta property="og:url" content="https://molforge.github.io/human-body/">
 <link rel="canonical" href="https://molforge.github.io/human-body/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MolForge">
+<meta property="og:locale" content="en_US">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="A see-through human body with its organs taken apart and labelled">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@MOLFORGE">
+<meta name="twitter:title" content="Human body in 3D — an open model by MolForge">
+<meta name="twitter:description" content="Turn it, zoom in, take it apart, watch the heart race. Free to use with credit.">
+<meta name="twitter:image" content="https://molforge.github.io/human-body/preview.jpg">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="MolForge">
+<meta name="theme-color" content="#eef1f5">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","@id":"https://molforge.ai/#org","name":"MolForge","url":"https://molforge.ai","sameAs":["https://x.com/MOLFORGE","https://www.linkedin.com/company/molforge/","https://www.instagram.com/molforge_ai/","https://www.youtube.com/@molforge","https://www.facebook.com/molforge/","https://github.com/MolForge"]},
+{"@type":"WebApplication","name":"Human body in 3D","url":"https://molforge.github.io/human-body/","description":"An open 3D model of the human body: skin, skeleton, vessels and organs, each a separate named part. Turn it, zoom in, take it apart, watch the heart beat.","image":"https://molforge.github.io/human-body/preview.jpg","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://creativecommons.org/licenses/by/4.0/","codeRepository":"https://github.com/MolForge/human-body","author":{"@id":"https://molforge.ai/#org"},"publisher":{"@id":"https://molforge.ai/#org"}},
+{"@type":"3DModel","name":"Human body 3D model","encodingFormat":"model/gltf-binary","contentUrl":"https://molforge.github.io/human-body/body.glb","license":"https://creativecommons.org/licenses/by/4.0/","creditText":"MolForge (molforge.ai)","creator":{"@id":"https://molforge.ai/#org"},"image":"https://molforge.github.io/human-body/preview.jpg"}]}</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230e1426'/><circle cx='16' cy='16' r='7' fill='%2310b981'/></svg>">
 <style>
 :root{--ink:#0e1426;--soft:#5b667c;--line:#d5dce6;--paper:#eef1f5;--card:#ffffffee;--green:#0b8a63;--mint:#10b981}
@@ -64,6 +81,21 @@ input[type=range]{width:120px;accent-color:var(--green)}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--paper);z-index:9;font-size:15px;color:var(--soft);text-align:center}
 #load b{display:block;color:var(--ink);font-size:22px;margin-bottom:6px}
 #credit{font-size:11.5px;color:var(--soft);margin:14px 4px 2px}
+#social{display:flex;flex-wrap:wrap;gap:6px;margin:8px 4px 0}
+#social a{width:30px;height:30px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;color:var(--ink)!important;background:#fff}
+#social a:hover{background:var(--ink);color:#fff!important}
+.act.left{justify-content:flex-start}
+.act.round{width:40px;height:40px;border-radius:50%;padding:0}
+.act.round:hover{background:var(--ink);color:#fff}
+#social a,#fav{color:var(--green);text-decoration:none;font-weight:600}
+#social a:hover,#fav:hover{text-decoration:underline}
+#fav{display:block;margin:10px 4px 2px;font-size:12px}
+#bye{position:fixed;inset:0;background:#0e142666;z-index:20;display:none;place-items:center;padding:16px}
+#bye.on{display:grid}
+#bye div{background:#fff;border-radius:18px;padding:26px 28px;max-width:400px;text-align:center;box-shadow:0 20px 60px #0e142640}
+#bye h3{margin:0 0 6px;font-size:21px} #bye p{margin:0 0 16px;color:var(--soft)}
+#bye .act{margin:3px}
+#bye #stay{border:0;background:none;color:var(--soft);margin-top:10px;cursor:pointer;font:inherit;text-decoration:underline}
 #toggle{display:none;left:14px;top:14px;padding:8px 12px;cursor:pointer;font-weight:600}
 @media (max-width:980px){
   #left{transform:translateX(-120%)} #left.open{transform:none;top:62px}
@@ -81,6 +113,9 @@ input[type=range]{width:120px;accent-color:var(--green)}
   <h1>Human body in 3D<small>An open model by MolForge · drawn as a diagram</small></h1>
   <div id="list"></div>
   <p id="credit">Model by <a id="c1" target="_blank" rel="noopener">MolForge</a>, free to use with credit (CC BY 4.0). A diagram, not a medical reference.</p>
+  <h2>Follow MolForge</h2>
+  <nav id="social"></nav>
+  <a id="fav" href="https://www.google.com/preferences/favorites?q=molforge.ai" target="_blank" rel="noopener">Add MolForge to Google favorites</a>
 </div>
 <div id="brand" class="panel">
   <a class="mark" id="site" target="_blank" rel="noopener"><i></i>MolForge</a>
@@ -108,6 +143,14 @@ input[type=range]{width:120px;accent-color:var(--green)}
   <button class="act" id="lucky" title="A part at random">🎲 Surprise</button>
 </div>
 <div id="menu" class="panel"></div>
+<div id="bye" role="dialog" aria-modal="true" aria-labelledby="byeh"><div>
+  <h3 id="byeh">Before you go ★</h3>
+  <p>This model is free and open. A star helps others find it, and a follow brings you the next ones.</p>
+  <a class="act star" id="bstar" target="_blank" rel="noopener">★ Star on GitHub</a>
+  <p style="margin:14px 0 6px">Follow MolForge</p><span id="bsoc"></span>
+  <br><button id="stay">No thanks, back to the body</button>
+</div></div>
+<noscript><p style="padding:20px">An open 3D model of the human body by MolForge (molforge.ai): skin, skeleton, vessels and organs, free to use with credit under CC BY 4.0. This viewer needs JavaScript and WebGL. Source and model: github.com/MolForge/human-body.</p></noscript>
 <div id="say"></div>
 <div id="toast"></div>
 <div id="tip"></div>
@@ -129,9 +172,32 @@ $("site").href = $("c1").href = SITE;
 $("star").href = "https://github.com/" + REPO;
 const SOCIAL = [["X", "https://x.com/MOLFORGE"], ["LinkedIn", "https://www.linkedin.com/company/molforge/"], ["Instagram", "https://www.instagram.com/molforge_ai/"],
   ["YouTube", "https://www.youtube.com/@molforge"], ["Facebook", "https://www.facebook.com/molforge/"], ["GitHub", "https://github.com/MolForge"]];
+const svg = (inner) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const txt = (t, size = 11) => `<text x="12" y="16" text-anchor="middle" font-size="${size}" font-weight="700" font-family="Arial, sans-serif" fill="currentColor" stroke="none">${t}</text>`;
+const ICON = {  // simple marks drawn here, one per network
+  X: svg('<path d="M5 4l14 16M19 4L5 20"/>'),
+  LinkedIn: svg('<rect x="3" y="3" width="18" height="18" rx="4"/>' + txt("in")),
+  Instagram: svg('<rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.2" cy="6.8" r="0.6" fill="currentColor"/>'),
+  YouTube: svg('<rect x="2" y="5" width="20" height="14" rx="4.5"/><path d="M10 9.2v5.6l5-2.8z" fill="currentColor"/>'),
+  Facebook: svg('<circle cx="12" cy="12" r="9.5"/><path d="M13.2 20v-7.5h2.4M13.2 12.5V9.6c0-1.3.8-2 2.4-2M10.4 12.5h2.8"/>'),
+  GitHub: svg('<circle cx="12" cy="12" r="9.5"/><path d="M9.5 20.5v-3c-2.6.7-3.4-1.3-3.4-1.3M14.5 20.8v-3.6c0-1 .1-1.5-.5-2 2.3-.3 4-1.2 4-4.3 0-.9-.3-1.7-.9-2.3.2-.6.2-1.5-.1-2.2 0 0-.8-.2-2.4.9a8 8 0 00-4.2 0C8.800 6.200 8 6.400 8 6.400c-.3.7-.3 1.600-.1 2.200-.6.6-.9 1.400-.9 2.300 0 3.100 1.700 4 4 4.300-.4.4-.5.900-.5 1.600"/>'),
+};
+$("social").innerHTML = SOCIAL.map(([n, u]) => `<a target="_blank" rel="noopener me" href="${u}" title="MolForge on ${n}" aria-label="MolForge on ${n}">${ICON[n]}</a>`).join("");
+// leaving: asked once per visitor, only after half a minute on the page, never during a tour, a recording or in a headset
+$("bstar").href = "https://github.com/" + REPO;
+$("bsoc").innerHTML = SOCIAL.slice(0, 5).map(([n, u]) => `<a class="act round" target="_blank" rel="noopener" href="${u}" title="Follow MolForge on ${n}" aria-label="Follow MolForge on ${n}">${ICON[n]}</a>`).join("");
+const came = performance.now();
+const bye = (on) => $("bye").classList.toggle("on", on);
+document.documentElement.addEventListener("mouseleave", (e) => {
+  if (e.clientY > 0 || performance.now() - came < 30000 || localStorage.getItem("bye") || touring || rec || renderer.xr.isPresenting) return;
+  localStorage.setItem("bye", "1");
+  bye(true);
+});
+$("stay").onclick = () => bye(false);
+$("bye").onclick = (e) => { if (e.target.id === "bye" || e.target.closest("a")) bye(false); };
 $("follow").onclick = () => {
   const menu = $("menu"), open = menu.classList.contains("on") && menu.classList.contains("top");
-  menu.innerHTML = SOCIAL.map(([n, u]) => `<a class="act" target="_blank" rel="noopener" href="${u}">MolForge on ${n}</a>`).join("");
+  menu.innerHTML = SOCIAL.map(([n, u]) => `<a class="act left" target="_blank" rel="noopener" href="${u}">${ICON[n]} MolForge on ${n}</a>`).join("");
   menu.classList.toggle("top", true);
   menu.classList.toggle("on", !open);
 };
@@ -461,7 +527,7 @@ addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey) return;
   const k = {r: "reset", l: "labels", " ": "beat", b: "flow", g: "build", a: "alarm", t: "tour", p: "photo", v: "video"}[e.key.toLowerCase()];
   if (k) { e.preventDefault(); $(k).click(); }
-  if (e.key === "Escape") { choose(null); $("menu").classList.remove("on"); stopTour(); }
+  if (e.key === "Escape") { bye(false); choose(null); $("menu").classList.remove("on"); stopTour(); }
 });
 
 // ---- labels that follow their parts
