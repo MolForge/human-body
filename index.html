@@ -470,7 +470,8 @@ async function tour() {
     [0, () => { say("An open 3D model of the human body."); }], [2.6, () => { say("It builds itself from the heart outwards."); $("build").click(); }],
     [4.6, () => { say("Every organ in its place."); set.labels(true); }], [3.4, () => { say("Take it apart…"); set.apart(0.85, true); frame(spread(0.85)); }],
     [4.2, () => { say("…and put it back."); set.apart(0, true); frame(spread(0)); }], [2.8, () => { set.labels(false); say("The heart beats, the blood goes round."); set.flow(true); choose("heart", true); }],
-    [4.4, () => { say("A fright: the brain alerts two small glands on the kidneys."); choose(null); frame(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(0, 1.38, 0), new THREE.Vector3(0.5, 0.75, 0.3))); set.alarm(true); }],
+    [4.4, () => { say("The diaphragm pulls down, the lungs fill."); choose(null); set.flow(false); set.breathe(true); frame(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(0, 1.36, 0), new THREE.Vector3(0.5, 0.6, 0.3))); }],
+    [4.6, () => { set.breathe(false); set.flow(true); say("A fright: the brain alerts two small glands on the kidneys."); choose(null); frame(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(0, 1.38, 0), new THREE.Vector3(0.5, 0.75, 0.3))); set.alarm(true); }],
     [4.6, () => { say("Adrenaline reaches the heart. It races."); }], [5.0, () => { say("Free to use with credit. If you like it, give it a star ★"); set.alarm(false); frame(spread(0), new THREE.Vector3(0.28, 0.1, 1)); }], [4.5, () => { say(""); }],
   ];
   for (const [pause, act] of steps) { if (!(await wait(pause))) return; act(); wake(); }
