@@ -649,8 +649,16 @@ addEventListener("keydown", (e) => {
 
 // ---- labels that follow their parts
 const tags = $("tags"), tagOf = {};
-function drawTags() {
-  for (const name of ["brain", "lungs", "heart", "liver", "stomach", "gut", "kidneys", "adrenals", "spleen", "bladder"]) {
+const lines = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+lines.setAttribute("style", "position:absolute;inset:0;width:100%;height:100%");
+tags.append(lines);
+function drawTags() {  // each label beside its part, moved down when it would cover another, with a line to the part
+  const wide = innerWidth > 980, placed = [];
+  let path = "";
+  const names = ["brain", "thyroid", "lungs", "heart", "diaphragm", "liver", "spleen", "stomach", "gallbladder", "adrenals", "kidneys", "gut", "bladder"].filter((n) => wide || !["thyroid", "diaphragm", "gallbladder"].includes(n));
+  for (const name of Object.keys(tagOf)) if (!names.includes(name)) tagOf[name].style.display = "none";
+  const todo = [];
+  for (const name of names) {
     const p = parts[name];
     if (!p) continue;
     let el = tagOf[name];
@@ -658,10 +666,21 @@ function drawTags() {
     const on = state.labels && p.shown && !renderer.xr.isPresenting;
     el.style.display = on ? "" : "none";
     if (!on) continue;
-    p.object.getWorldPosition(P).project(camera);
-    el.style.left = ((P.x + 1) / 2 * innerWidth + (name === "heart" ? 0 : p.home.x >= 0 ? 64 : -64)) + "px";
-    el.style.top = ((1 - P.y) / 2 * innerHeight) + "px";
+    P.set(...(p.mid || p.at)).add(p.object.position).sub(p.home).applyMatrix4(world.matrixWorld).project(camera);
+    todo.push({el, x: (P.x + 1) / 2 * innerWidth, y: (1 - P.y) / 2 * innerHeight, side: P.x >= 0 ? 1 : -1, w: el.offsetWidth || 90});
   }
+  todo.sort((a, b) => a.y - b.y);
+  for (const t of todo) {
+    const gap = wide ? 86 : 58;
+    let x = t.x + t.side * (gap + t.w / 2), y = t.y;
+    x = Math.min(innerWidth - t.w / 2 - 6, Math.max(t.w / 2 + 6, x));
+    while (placed.some((q) => Math.abs(q.x - x) < (q.w + t.w) / 2 + 4 && Math.abs(q.y - y) < 26)) y += 13;
+    placed.push({x, y, w: t.w});
+    t.el.style.left = x + "px";
+    t.el.style.top = y + "px";
+    path += `M${t.x.toFixed(1)} ${t.y.toFixed(1)}L${(x - t.side * t.w / 2).toFixed(1)} ${y.toFixed(1)}`;
+  }
+  lines.innerHTML = path ? `<path d="${path}" stroke="#0e1426" stroke-opacity=".45" stroke-width="1" fill="none"/>` : "";
 }
 
 // ---- drawing only when something moves
